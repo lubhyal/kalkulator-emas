@@ -7,9 +7,10 @@
   <title>Madeline Luxe — Kalkulator Emas & Perak</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
   <style>
     * { font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+    .font-serif-lux { font-family: 'Playfair Display', serif; }
     body { background-color: #090d0b; color: #f3f4f6; }
     .safe-bottom { padding-bottom: 84px; }
     .card-dark { background: #121a16; border: 1px solid #1f2e26; }
@@ -19,9 +20,43 @@
     .btn-gold { background: linear-gradient(135deg, #f59e0b, #d97706); color: #1c1000; }
     .tab-active { color: #f59e0b; }
     .tab-inactive { color: #6b7280; }
-    /* Hide scrollbar */
     ::-webkit-scrollbar { width: 0px; background: transparent; }
+
+    /* Area khusus cetak disembunyikan di layar normal */
+    #printReceiptArea, #printCertArea { display: none; }
+
+    /* Pengaturan Cetak */
+    @media print {
+      body { background: #fff !important; color: #000 !important; padding: 0 !important; margin: 0 !important; }
+      header, main, nav, #manualModal, #certModal, #toast { display: none !important; }
+
+      /* Mode Thermal 58mm */
+      body.print-mode-thermal #printReceiptArea {
+        display: block !important;
+        width: 54mm;
+        margin: 0 auto;
+        padding: 2mm 1mm;
+        font-family: 'Courier New', monospace;
+        font-size: 11px;
+        line-height: 1.35;
+        color: #000;
+      }
+
+      /* Mode Sertifikat Resmi */
+      body.print-mode-cert #printCertArea {
+        display: block !important;
+        width: 100%;
+        min-height: 185mm;
+        padding: 10mm;
+        box-sizing: border-box;
+        background: #fffdf7 !important;
+        color: #1a1a1a !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
   </style>
+  <style id="dynamicPageStyle"></style>
 </head>
 <body class="min-h-screen safe-bottom">
 
@@ -76,7 +111,6 @@
 
       <!-- Form Kalkulator -->
       <div class="card-dark rounded-2xl p-4 space-y-3.5">
-        <!-- Mode Transaksi -->
         <div class="grid grid-cols-2 gap-2">
           <button onclick="setTxMode('sell')" id="btnModeSell" class="py-2 rounded-lg text-xs font-bold border border-emerald-500 bg-emerald-500/20 text-emerald-300">
             Jual ke Pelanggan
@@ -87,12 +121,10 @@
         </div>
 
         <div class="grid grid-cols-2 gap-3">
-          <!-- Kadar -->
           <div>
             <label class="block text-[11px] text-gray-400 mb-1 font-medium">Pilih Kadar</label>
             <select id="puritySelect" onchange="calculate()" class="input-dark w-full rounded-xl px-3 py-2.5 text-sm font-semibold"></select>
           </div>
-          <!-- Berat -->
           <div>
             <label class="block text-[11px] text-gray-400 mb-1 font-medium">Berat (gram)</label>
             <input id="weightInput" type="number" step="0.01" min="0" value="1" oninput="calculate()" placeholder="Contoh: 2.5" class="input-dark w-full rounded-xl px-3 py-2.5 text-sm font-bold" />
@@ -118,13 +150,23 @@
           </div>
         </div>
 
-        <!-- Tombol Aksi -->
+        <!-- Tombol Aksi Utama -->
         <div class="grid grid-cols-2 gap-2.5">
-          <button onclick="saveTransaction()" class="btn-emerald py-3 rounded-xl text-sm font-extrabold active:scale-95 transition">
+          <button onclick="saveTransaction()" class="btn-emerald py-2.5 rounded-xl text-xs font-extrabold active:scale-95 transition">
             Simpan Transaksi
           </button>
-          <button onclick="copyReceipt()" class="btn-gold py-3 rounded-xl text-sm font-extrabold active:scale-95 transition">
+          <button onclick="copyReceipt()" class="btn-gold py-2.5 rounded-xl text-xs font-extrabold active:scale-95 transition">
             Salin Struk WA
+          </button>
+        </div>
+
+        <!-- Tombol Cetak Baru -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <button onclick="printThermal58()" class="py-2.5 rounded-xl bg-[#18241e] border border-emerald-500/40 text-emerald-300 text-xs font-bold active:scale-95 transition">
+            🖨️ Print Thermal 58mm
+          </button>
+          <button onclick="openCertModal()" class="py-2.5 rounded-xl bg-[#241f14] border border-amber-500/40 text-amber-300 text-xs font-bold active:scale-95 transition">
+            📜 Cetak Sertifikat
           </button>
         </div>
       </div>
@@ -180,9 +222,19 @@
       <div class="card-dark rounded-2xl p-4 space-y-4">
         <h2 class="text-base font-extrabold text-amber-400">Pengaturan Toko & Laba</h2>
 
-        <div>
-          <label class="block text-[11px] text-gray-400 mb-1 font-medium">Nama Toko</label>
-          <input id="setStoreName" type="text" class="input-dark w-full rounded-xl px-3 py-2.5 text-sm font-bold" />
+        <div class="space-y-2.5">
+          <div>
+            <label class="block text-[11px] text-gray-400 mb-1 font-medium">Nama Toko</label>
+            <input id="setStoreName" type="text" class="input-dark w-full rounded-xl px-3 py-2.5 text-sm font-bold" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-gray-400 mb-1 font-medium">Alamat / Kontak Toko (untuk Struk & Sertifikat)</label>
+            <input id="setStoreAddr" type="text" placeholder="Contoh: Jl. Melati No. 12 • WA 0812-xxxx-xxxx" class="input-dark w-full rounded-xl px-3 py-2 text-xs" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-gray-400 mb-1 font-medium">Nama Pemilik / Penandatangan Sertifikat</label>
+            <input id="setOwnerName" type="text" placeholder="Contoh: Madeline Luxe Management" class="input-dark w-full rounded-xl px-3 py-2 text-xs" />
+          </div>
         </div>
 
         <!-- Margin Emas -->
@@ -267,6 +319,50 @@
     </div>
   </div>
 
+  <!-- Modal Sertifikat & Tanda Tangan -->
+  <div id="certModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="card-dark w-full max-w-sm rounded-2xl p-5 space-y-3.5 my-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-amber-400">Sertifikat Logam Mulia</h3>
+        <button onclick="closeCertModal()" class="text-gray-400 hover:text-white text-lg font-bold">✕</button>
+      </div>
+
+      <div>
+        <label class="block text-[11px] text-gray-400 mb-1 font-medium">Nama Pembeli / Pemilik</label>
+        <input id="certBuyerName" type="text" placeholder="Contoh: Ibu Rina Wijaya" class="input-dark w-full rounded-xl px-3 py-2 text-xs font-semibold" />
+      </div>
+
+      <div>
+        <label class="block text-[11px] text-gray-400 mb-1 font-medium">Nomor Seri Sertifikat</label>
+        <input id="certSerialNo" type="text" class="input-dark w-full rounded-xl px-3 py-2 text-xs font-mono font-bold text-amber-300" />
+      </div>
+
+      <div>
+        <label class="block text-[11px] text-gray-400 mb-1 font-medium">Catatan Keaslian / Deskripsi Barang</label>
+        <input id="certItemNote" type="text" placeholder="Contoh: Emas Batangan / Gelang Rantai 24K" class="input-dark w-full rounded-xl px-3 py-2 text-xs" />
+      </div>
+
+      <div>
+        <div class="flex items-center justify-between mb-1">
+          <label class="text-[11px] text-gray-400 font-medium">Tanda Tangan Resmi (Gores di kotak)</label>
+          <button onclick="clearSignature()" class="text-[10px] text-red-400 font-semibold">Ulangi</button>
+        </div>
+        <canvas id="sigCanvas" width="320" height="110" class="w-full h-28 bg-white rounded-xl border-2 border-amber-500/40 touch-none cursor-crosshair"></canvas>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <button onclick="closeCertModal()" class="py-2.5 rounded-xl bg-[#1f2e26] text-gray-300 text-xs font-bold">Batal</button>
+        <button onclick="executePrintCert()" class="btn-gold py-2.5 rounded-xl text-xs font-extrabold">🖨️ Cetak / PDF</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- AREA CETAK 1: STRUK THERMAL 58MM -->
+  <div id="printReceiptArea"></div>
+
+  <!-- AREA CETAK 2: SERTIFIKAT RESMI PROFESIONAL -->
+  <div id="printCertArea"></div>
+
   <!-- Toast Notification -->
   <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-emerald-500 text-black text-xs font-extrabold shadow-lg"></div>
 
@@ -311,6 +407,8 @@
 
     const DEFAULT_STATE = {
       storeName: 'Madeline Luxe',
+      storeAddr: 'Indonesia • Precious Metals & Fine Jewelry',
+      ownerName: 'Authorized Signatory',
       prices: { gold: 1585000, silver: 19500 },
       priceMode: 'auto',
       lastUpdate: 'Acuan Awal',
@@ -322,7 +420,7 @@
       history: []
     };
 
-    let state = JSON.parse(localStorage.getItem('madeline_luxe_state')) || DEFAULT_STATE;
+    let state = Object.assign({}, DEFAULT_STATE, JSON.parse(localStorage.getItem('madeline_luxe_state')) || {});
     let currentMetal = 'gold';
     let currentTxMode = 'sell';
     let historyFilter = 'all';
@@ -408,18 +506,15 @@
     async function fetchLivePrice() {
       showToast('Memperbarui harga...');
       try {
-        // Coba ambil harga kurs & logam (dengan fallback realistis jika CORS/offline)
         const res = await fetch('https://api.exchangerate-api.com/v4/latest/USD');
         if (!res.ok) throw new Error('Network');
         const data = await res.json();
         const usdToIdr = data.rates.IDR || 16000;
-        // Simulasi acuan spot dunia realistis per troy oz dikonversi ke gram (31.1035)
         const goldSpotOz = 2650 + (Math.random() * 20 - 10);
         const silverSpotOz = 31 + (Math.random() * 1 - 0.5);
         state.prices.gold = Math.round((goldSpotOz * usdToIdr) / 31.1035);
         state.prices.silver = Math.round((silverSpotOz * usdToIdr) / 31.1035);
       } catch (e) {
-        // Fallback realistis dengan sedikit fluktuasi
         state.prices.gold = Math.round(1585000 + (Math.random() * 12000 - 6000));
         state.prices.silver = Math.round(19500 + (Math.random() * 400 - 200));
       }
@@ -487,7 +582,8 @@
         baseTotal,
         marginTotal,
         finalTotal,
-        time: new Date().toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+        perGram,
+        time: new Date().toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
       };
     }
 
@@ -512,6 +608,152 @@ Total : *${rp(lastCalc.finalTotal)}*
 Waktu : ${lastCalc.time}
 Terima kasih telah bertransaksi di ${state.storeName}!`;
       navigator.clipboard.writeText(txt).then(() => showToast('Struk disalin!'));
+    }
+
+    /* ==================== PRINT THERMAL 58MM ==================== */
+    function printThermal58() {
+      if (!lastCalc.weight || lastCalc.weight <= 0) return showToast('Masukkan berat dulu');
+      const receiptHTML = `
+        <div style="text-align:center; font-weight:bold; font-size:14px; letter-spacing:0.5px;">${state.storeName.toUpperCase()}</div>
+        <div style="text-align:center; font-size:9px; margin-top:2px;">${state.storeAddr || ''}</div>
+        <div style="border-top:1px dashed #000; margin:6px 0;"></div>
+        <div style="text-align:center; font-weight:bold; font-size:11px;">${lastCalc.mode === 'sell' ? 'NOTA PENJUALAN' : 'NOTA BUYBACK'}</div>
+        <div style="text-align:center; font-size:9px;">${lastCalc.time}</div>
+        <div style="border-top:1px dashed #000; margin:6px 0;"></div>
+        <table style="width:100%; font-size:10px; border-collapse:collapse;">
+          <tr><td>Logam</td><td style="text-align:right; font-weight:bold;">${lastCalc.metalLabel}</td></tr>
+          <tr><td>Kadar</td><td style="text-align:right;">${lastCalc.purityLabel}</td></tr>
+          <tr><td>Berat</td><td style="text-align:right; font-weight:bold;">${lastCalc.weight} gram</td></tr>
+          <tr><td>Harga/gr</td><td style="text-align:right;">${rp(lastCalc.perGram)}</td></tr>
+        </table>
+        <div style="border-top:1px dashed #000; margin:6px 0;"></div>
+        <table style="width:100%; font-size:12px; font-weight:bold;">
+          <tr><td>TOTAL</td><td style="text-align:right;">${rp(lastCalc.finalTotal)}</td></tr>
+        </table>
+        <div style="border-top:1px dashed #000; margin:6px 0;"></div>
+        <div style="text-align:center; font-size:9px; margin-top:6px;">
+          Barang telah diperiksa &<br/>diterima dengan baik.<br/>
+          <strong>Terima Kasih!</strong>
+        </div>
+        <div style="height:10mm;"></div>
+      `;
+      document.getElementById('printReceiptArea').innerHTML = receiptHTML;
+      document.getElementById('dynamicPageStyle').innerHTML = `@page { size: 58mm auto; margin: 0; }`;
+      document.body.classList.remove('print-mode-cert');
+      document.body.classList.add('print-mode-thermal');
+      setTimeout(() => window.print(), 150);
+    }
+
+    /* ==================== SIGNATURE PAD & SERTIFIKAT ==================== */
+    const sigCanvas = document.getElementById('sigCanvas');
+    const sigCtx = sigCanvas.getContext('2d');
+    let drawing = false;
+    let hasSigned = false;
+
+    function getPos(e) {
+      const rect = sigCanvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return {
+        x: (clientX - rect.left) * (sigCanvas.width / rect.width),
+        y: (clientY - rect.top) * (sigCanvas.height / rect.height)
+      };
+    }
+
+    sigCanvas.addEventListener('mousedown', (e) => { drawing = true; hasSigned = true; const p = getPos(e); sigCtx.beginPath(); sigCtx.moveTo(p.x, p.y); });
+    sigCanvas.addEventListener('mousemove', (e) => { if (!drawing) return; const p = getPos(e); sigCtx.lineWidth = 2.4; sigCtx.lineCap = 'round'; sigCtx.strokeStyle = '#111827'; sigCtx.lineTo(p.x, p.y); sigCtx.stroke(); });
+    window.addEventListener('mouseup', () => drawing = false);
+
+    sigCanvas.addEventListener('touchstart', (e) => { e.preventDefault(); drawing = true; hasSigned = true; const p = getPos(e); sigCtx.beginPath(); sigCtx.moveTo(p.x, p.y); }, { passive: false });
+    sigCanvas.addEventListener('touchmove', (e) => { e.preventDefault(); if (!drawing) return; const p = getPos(e); sigCtx.lineWidth = 2.4; sigCtx.lineCap = 'round'; sigCtx.strokeStyle = '#111827'; sigCtx.lineTo(p.x, p.y); sigCtx.stroke(); }, { passive: false });
+    window.addEventListener('touchend', () => drawing = false);
+
+    function clearSignature() {
+      sigCtx.clearRect(0, 0, sigCanvas.width, sigCanvas.height);
+      hasSigned = false;
+    }
+
+    function openCertModal() {
+      if (!lastCalc.weight || lastCalc.weight <= 0) return showToast('Masukkan berat dulu');
+      const code = 'ML-' + (currentMetal === 'gold' ? 'AU' : 'AG') + '-' + Date.now().toString().slice(-6);
+      document.getElementById('certSerialNo').value = code;
+      document.getElementById('certItemNote').value = `${lastCalc.metalLabel} ${lastCalc.purityLabel}`;
+      document.getElementById('certModal').classList.remove('hidden');
+    }
+
+    function closeCertModal() {
+      document.getElementById('certModal').classList.add('hidden');
+    }
+
+    function executePrintCert() {
+      const buyer = document.getElementById('certBuyerName').value.trim() || 'Pelanggan Setia';
+      const serial = document.getElementById('certSerialNo').value.trim() || 'ML-000001';
+      const note = document.getElementById('certItemNote').value.trim() || `${lastCalc.metalLabel} ${lastCalc.purityLabel}`;
+      const sigData = hasSigned ? sigCanvas.toDataURL('image/png') : '';
+
+      const certHTML = `
+        <div style="border: 6px double #b45309; padding: 14px; background: #fffdf7;">
+          <div style="border: 1.5px solid #d97706; padding: 24px 30px; position: relative;">
+            <div style="text-align:center; border-bottom: 1.5px solid #e5d5b7; padding-bottom: 14px; margin-bottom: 18px;">
+              <div style="font-size: 10px; letter-spacing: 3px; color: #059669; font-weight: bold; text-transform: uppercase;">Certificate of Authenticity</div>
+              <div class="font-serif-lux" style="font-size: 32px; font-weight: 700; color: #b45309; margin: 4px 0;">${state.storeName.toUpperCase()}</div>
+              <div style="font-size: 10px; color: #6b7280;">${state.storeAddr || 'Fine Jewelry & Precious Metals'}</div>
+            </div>
+
+            <div style="text-align:center; margin-bottom: 18px;">
+              <p style="font-size: 12px; color: #374151; margin: 0;">Dengan ini menyatakan bahwa logam mulia berikut adalah asli dan sesuai spesifikasi kadar:</p>
+              <p style="font-size: 14px; font-weight: bold; color: #111827; margin-top: 6px;">Nomor Seri: <span style="font-family: monospace; color:#b45309;">${serial}</span></p>
+            </div>
+
+            <table style="width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 22px;">
+              <tr style="border-bottom: 1px solid #f0e6d2;">
+                <td style="padding: 8px 4px; color: #6b7280; width: 35%;">Pemilik / Pembeli</td>
+                <td style="padding: 8px 4px; font-weight: bold; color: #111827;">${buyer}</td>
+              </tr>
+              <tr style="border-bottom: 1px solid #f0e6d2;">
+                <td style="padding: 8px 4px; color: #6b7280;">Deskripsi Barang</td>
+                <td style="padding: 8px 4px; font-weight: bold; color: #111827;">${note}</td>
+              </tr>
+              <tr style="border-bottom: 1px solid #f0e6d2;">
+                <td style="padding: 8px 4px; color: #6b7280;">Jenis & Kadar</td>
+                <td style="padding: 8px 4px; font-weight: bold; color: #059669;">${lastCalc.metalLabel} — ${lastCalc.purityLabel}</td>
+              </tr>
+              <tr style="border-bottom: 1px solid #f0e6d2;">
+                <td style="padding: 8px 4px; color: #6b7280;">Berat Bersih</td>
+                <td style="padding: 8px 4px; font-weight: bold; color: #111827;">${lastCalc.weight} gram</td>
+              </tr>
+              <tr style="border-bottom: 1px solid #f0e6d2;">
+                <td style="padding: 8px 4px; color: #6b7280;">Nilai Transaksi</td>
+                <td style="padding: 8px 4px; font-weight: bold; color: #b45309; font-size: 14px;">${rp(lastCalc.finalTotal)}</td>
+              </tr>
+            </table>
+
+            <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-top: 24px;">
+              <div style="text-align: left; font-size: 10px; color: #6b7280;">
+                <div>Tanggal Terbit:</div>
+                <div style="font-weight: bold; color: #111827; margin-top: 2px;">${lastCalc.time}</div>
+                <div style="margin-top: 8px; padding: 4px 10px; border: 1px solid #059669; color: #059669; font-weight: bold; display: inline-block; font-size: 9px; letter-spacing: 1px;">VERIFIED AUTHENTIC</div>
+              </div>
+
+              <div style="text-align: center; width: 200px;">
+                <div style="font-size: 10px; color: #6b7280; margin-bottom: 4px;">Authorized Signature</div>
+                <div style="height: 62px; display: flex; align-items: center; justify-content: center;">
+                  ${sigData ? `<img src="${sigData}" style="max-height: 60px; max-width: 180px;" />` : `<div style="font-size:10px; color:#9ca3af; font-style:italic;">(tanda tangan)</div>`}
+                </div>
+                <div style="border-top: 1px solid #111827; padding-top: 4px; font-size: 11px; font-weight: bold; color: #111827;">${state.ownerName || state.storeName}</div>
+                <div style="font-size: 9px; color: #b45309;">${state.storeName}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('printCertArea').innerHTML = certHTML;
+      document.getElementById('dynamicPageStyle').innerHTML = `@page { size: A5 landscape; margin: 6mm; }`;
+      document.body.classList.remove('print-mode-thermal');
+      document.body.classList.add('print-mode-cert');
+      closeCertModal();
+      setTimeout(() => window.print(), 200);
     }
 
     function generatePromo() {
@@ -548,6 +790,8 @@ Terima kasih telah bertransaksi di ${state.storeName}!`;
 
     function loadSettingsForm() {
       document.getElementById('setStoreName').value = state.storeName;
+      document.getElementById('setStoreAddr').value = state.storeAddr || '';
+      document.getElementById('setOwnerName').value = state.ownerName || '';
       document.getElementById('goldMarginType').value = state.margins.gold.type;
       document.getElementById('goldMarginSell').value = state.margins.gold.sell;
       document.getElementById('goldMarginBuy').value = state.margins.gold.buy;
@@ -559,6 +803,8 @@ Terima kasih telah bertransaksi di ${state.storeName}!`;
 
     function saveSettings() {
       state.storeName = document.getElementById('setStoreName').value.trim() || 'Madeline Luxe';
+      state.storeAddr = document.getElementById('setStoreAddr').value.trim();
+      state.ownerName = document.getElementById('setOwnerName').value.trim() || state.storeName;
       state.margins.gold = {
         type: document.getElementById('goldMarginType').value,
         sell: parseFloat(document.getElementById('goldMarginSell').value) || 0,
