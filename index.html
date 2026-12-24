@@ -1,13 +1,3 @@
-Siap! Aturan margin **Antam = margin UBS + 2%** (misalnya jika margin jual UBS 4%, maka margin jual Antam otomatis **6%**) sudah saya masukkan ke kode **`index.html`** terbaru untuk **Madeline Luxe**, tetap mempertahankan perubahan sebelumnya (tombol **Ubah Manual** tersembunyi, harga jual setelah margin jadi harga utama di kartu atas dengan harga dasar kecil di atasnya, sertifikat **A5**, dan *fallback* cetak iPhone).
-
-### Perubahan pada Logika Margin & Kadar
-
-* **Margin Antam otomatis +2% di atas UBS:** Di tab **Hitung**, pada kadar `24K (99.99% / Antam / UBS)` muncul pilihan **Varian Batangan** (`UBS` atau `Antam`). Jika memakai tipe margin **Persentase (%)**, Antam otomatis menambah `+2%` di atas margin jual UBS. Jika memakai **Nominal (Rp / gr)**, Antam juga menambah `+2%` dari nilai harga dasar/margin acuan tersebut.
-* **Di tab Promo & Poster Status WA:** Harga Emas 24K tetap memakai acuan jual utama, dan di *caption* / pengaturan margin Anda tetap bisa mengecek selisihnya.
-
-### Kode `index.html` Terbaru (Copy & Paste ke GitHub)
-
-```html
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -1084,5 +1074,3 @@ Terima kasih telah bertransaksi di ${state.storeName}!`;
   </script>
 </body>
 </html>
-
-```
